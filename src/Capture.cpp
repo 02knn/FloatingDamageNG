@@ -16,7 +16,7 @@ namespace FDNG
 		// any real Actor* is guaranteed to be >= this.
 		constexpr std::uintptr_t kMinValidUserAddress = 0x10000;
 		constexpr float kMinHitTotalDamage = 0.01f;
- 
+
 		// Only aimed/targeted magic effects count as ranged. Self and touch
 		// deliveries are deliberately excluded from the ranged-only popup filter.
 		bool IsRangedMagicEffect(const RE::EffectSetting* a_mgef)
