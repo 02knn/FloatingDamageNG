@@ -332,6 +332,8 @@ namespace FDNG::UI
 			ImGuiMCP::BeginDisabled(!s->enableFloatingDamage);
 			if (ImGuiMCP::CollapsingHeader("What to show", ImGuiMCP::ImGuiTreeNodeFlags_DefaultOpen)) {
 				ImGuiMCP::Checkbox("Your damage", &s->showPlayerDamageDealt);
+				ImGuiMCP::Checkbox("Ranged damage only", &s->showRangedOnly);
+				Tip("Hide melee and non-ranged damage popups; keep bow, crossbow, and aimed/targeted magic damage. Combat analytics still records all damage.");
 				ImGuiMCP::Checkbox("Follower damage", &s->showFollowerDamageDealt);
 				ImGuiMCP::Checkbox("NPC-vs-NPC damage", &s->showNPCOnNPCDamage);
 				Tip("Fights you aren't part of. Rendered smaller with the NPC marker color, hidden beyond the visibility radius.");

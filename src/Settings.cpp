@@ -55,6 +55,7 @@ namespace FDNG
 		enableFloatingDamage = ini.GetBoolValue("CoreFilters", "bEnableFloatingDamage", enableFloatingDamage);
 		showEvade = ini.GetBoolValue("CoreFilters", "bShowEvade", showEvade);
 		showPlayerDamageDealt = ini.GetBoolValue("CoreFilters", "bShowPlayerDamageDealt", showPlayerDamageDealt);
+		showRangedOnly = ini.GetBoolValue("CoreFilters", "bShowRangedOnly", showRangedOnly);
 		showFollowerDamageDealt = ini.GetBoolValue("CoreFilters", "bShowFollowerDamageDealt", showFollowerDamageDealt);
 		showNPCOnNPCDamage = ini.GetBoolValue("CoreFilters", "bShowNPCOnNPCDamage", showNPCOnNPCDamage);
 		showPlayerDamageTaken = ini.GetBoolValue("CoreFilters", "bShowPlayerDamageTaken", showPlayerDamageTaken);
@@ -209,6 +210,7 @@ namespace FDNG
 		ini.SetBoolValue("CoreFilters", "bEnableFloatingDamage", enableFloatingDamage);
 		ini.SetBoolValue("CoreFilters", "bShowEvade", showEvade);
 		ini.SetBoolValue("CoreFilters", "bShowPlayerDamageDealt", showPlayerDamageDealt);
+		ini.SetBoolValue("CoreFilters", "bShowRangedOnly", showRangedOnly);
 		ini.SetBoolValue("CoreFilters", "bShowFollowerDamageDealt", showFollowerDamageDealt);
 		ini.SetBoolValue("CoreFilters", "bShowNPCOnNPCDamage", showNPCOnNPCDamage);
 		ini.SetBoolValue("CoreFilters", "bShowPlayerDamageTaken", showPlayerDamageTaken);

@@ -17,6 +17,23 @@ namespace FDNG
 		constexpr std::uintptr_t kMinValidUserAddress = 0x10000;
 		constexpr float kMinHitTotalDamage = 0.01f;
 
+		// Only aimed/targeted magic effects count as ranged. Self and touch
+		// deliveries are deliberately excluded from the ranged-only popup filter.
+		bool IsRangedMagicEffect(const RE::EffectSetting* a_mgef)
+		{
+			if (!a_mgef) {
+				return false;
+			}
+			switch (a_mgef->data.delivery) {
+			case RE::MagicSystem::Delivery::kAimed:
+			case RE::MagicSystem::Delivery::kTargetActor:
+			case RE::MagicSystem::Delivery::kTargetLocation:
+				return true;
+			default:
+				return false;
+			}
+		}
+
 		RE::NiPoint3 GetAnchorPos(RE::Actor* a_actor)
 		{
 			if (const auto middle = a_actor->GetMiddleHighProcess(); middle && middle->headNode) {
@@ -545,7 +562,7 @@ namespace FDNG
 
 		if (flags.perfectBlock) {
 			const auto attacker = a_raw.attackerID ? RE::TESForm::LookupByID<RE::Actor>(a_raw.attackerID) : nullptr;
-			EmitDamage(a_victim, attacker, 0.0f, DamageKind::kPhysical, flags, 0.0f, 0.0f, nullptr, MitigationLabel::kBlocked, weaponID, {}, claim.suppressPopup);
+			EmitDamage(a_victim, attacker, 0.0f, DamageKind::kPhysical, flags, 0.0f, 0.0f, nullptr, MitigationLabel::kBlocked, weaponID, {}, claim.suppressPopup, ranged);
 			return;
 		}
 
@@ -585,7 +602,7 @@ namespace FDNG
 			extras.sneakBonus = withoutCrit * (1.0f - 1.0f / sneakMult);
 		}
 		AuditRecord(a_raw.victimID, a_raw.amount);
-		EmitDamage(a_victim, attacker, amount, DamageKind::kPhysical, flags, mitigated, ampMult, location, mitLabel, weaponID, extras, claim.suppressPopup);
+		EmitDamage(a_victim, attacker, amount, DamageKind::kPhysical, flags, mitigated, ampMult, location, mitLabel, weaponID, extras, claim.suppressPopup, ranged);
 	}
 
 	void Capture::ProcessAVDelta(const RawEvent& a_raw, RE::Actor* a_victim)
@@ -601,10 +618,12 @@ namespace FDNG
 		DamageKind kind = DamageKind::kPhysical;
 		RE::Actor* attacker = nullptr;
 		RE::FormID mgefID = 0;
-		FindRecentMagic(a_raw.victimID, kind, attacker, &mgefID);
+		const bool hasRecentMagic = FindRecentMagic(a_raw.victimID, kind, attacker, &mgefID);
+		const auto mgef = hasRecentMagic && mgefID ? RE::TESForm::LookupByID<RE::EffectSetting>(mgefID) : nullptr;
+		const bool ranged = IsRangedMagicEffect(mgef);
 
 		AuditRecord(a_raw.victimID, a_raw.amount);
-		EmitPooledDamage(a_victim, attacker, -a_raw.amount, kind, 0.0f, mgefID);
+		EmitPooledDamage(a_victim, attacker, -a_raw.amount, kind, 0.0f, mgefID, false, ranged);
 	}
 
 	void Capture::ProcessEffect(const RawEvent& a_raw, RE::Actor* a_victim)
@@ -639,7 +658,8 @@ namespace FDNG
 				}
 			}
 			AuditRecord(a_raw.victimID, a_raw.amount);
-			EmitPooledDamage(a_victim, caster, -a_raw.amount, kind, mitigated, a_raw.mgefID, a_raw.overTime);
+			const bool ranged = IsRangedMagicEffect(mgef);
+			EmitPooledDamage(a_victim, caster, -a_raw.amount, kind, mitigated, a_raw.mgefID, a_raw.overTime, ranged);
 			return;
 		}
 
@@ -653,7 +673,8 @@ namespace FDNG
 				return;
 			}
 			const auto kind = a_raw.av == RE::ActorValue::kMagicka ? DamageKind::kMagickaDrain : DamageKind::kStaminaDrain;
-			EmitPooledDamage(a_victim, caster, -a_raw.amount, kind, 0.0f, a_raw.mgefID);
+			const bool ranged = IsRangedMagicEffect(mgef);
+			EmitPooledDamage(a_victim, caster, -a_raw.amount, kind, 0.0f, a_raw.mgefID, false, ranged);
 		}
 	}
 
@@ -670,7 +691,9 @@ namespace FDNG
 		}
 
 		const auto kind = a_raw.av == RE::ActorValue::kMagicka ? DamageKind::kMagickaDrain : DamageKind::kStaminaDrain;
-		EmitPooledDamage(a_victim, attacker, -a_raw.amount, kind, 0.0f, mgefID);
+		const auto mgef = mgefID ? RE::TESForm::LookupByID<RE::EffectSetting>(mgefID) : nullptr;
+		const bool ranged = IsRangedMagicEffect(mgef);
+		EmitPooledDamage(a_victim, attacker, -a_raw.amount, kind, 0.0f, mgefID, false, ranged);
 	}
 
 	void Capture::ProcessRestore(RE::Actor* a_target, float a_amount, RE::Actor* a_healer)
@@ -731,7 +754,7 @@ namespace FDNG
 		NumberManager::GetSingleton()->Enqueue(event);
 	}
 
-	void Capture::EmitPooledDamage(RE::Actor* a_victim, RE::Actor* a_attacker, float a_amount, DamageKind a_kind, float a_mitigated, RE::FormID a_sourceID, bool a_overTime)
+	void Capture::EmitPooledDamage(RE::Actor* a_victim, RE::Actor* a_attacker, float a_amount, DamageKind a_kind, float a_mitigated, RE::FormID a_sourceID, bool a_overTime, bool a_isRanged)
 	{
 		const auto settings = Settings::GetSingleton();
 
@@ -755,12 +778,12 @@ namespace FDNG
 
 		HitFlags flags;
 		flags.dotTick = perTick;
-		EmitDamage(a_victim, a_attacker, emit, a_kind, flags, emitMitigated, 0.0f, nullptr, MitigationLabel::kResisted, a_sourceID);
+		EmitDamage(a_victim, a_attacker, emit, a_kind, flags, emitMitigated, 0.0f, nullptr, MitigationLabel::kResisted, a_sourceID, {}, false, a_isRanged);
 	}
 
 	void Capture::EmitDamage(RE::Actor* a_victim, RE::Actor* a_attacker, float a_amount, DamageKind a_kind, const HitFlags& a_flags, float a_mitigated,
 		float a_ampMult, const char* a_location, MitigationLabel a_mitLabel, RE::FormID a_sourceID, const HitExtras& a_extras,
-		bool a_suppressPopup)
+		bool a_suppressPopup, bool a_isRanged)
 	{
 		const auto settings = Settings::GetSingleton();
 		const auto origin = ClassifyOrigin(a_victim, a_attacker);
@@ -770,7 +793,7 @@ namespace FDNG
 
 		// Must stay after RecordDamage: analytics records every application
 		// regardless of display filters.
-		if (a_victim->IsDead() || a_suppressPopup) {
+		if (a_victim->IsDead() || a_suppressPopup || (settings->showRangedOnly && !a_isRanged)) {
 			return;
 		}
 

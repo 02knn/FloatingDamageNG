@@ -98,6 +98,7 @@ namespace FDNG
 		bool showEvade{ false };
 		bool enableFloatingDamage{ true };  // master switch; the show* flags below only matter while this is on
 		bool showPlayerDamageDealt{ true };
+		bool showRangedOnly{ true };  // hide melee and non-ranged damage popups
 		bool showFollowerDamageDealt{ true };
 		bool showNPCOnNPCDamage{ true };     // heavily attenuated + distance-culled anyway
 		bool showPlayerDamageTaken{ true };  // suppressed while in first person

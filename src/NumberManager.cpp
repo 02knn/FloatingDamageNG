@@ -94,7 +94,7 @@ namespace FDNG
 		} else if (a_number.flags.critical) {
 			prefix = "CRIT ";
 		} else if (a_number.flags.sneak) {
-			prefix = "SNEAK ";
+			prefix = "!";
 		} else if (a_number.flags.timedBash) {
 			prefix = "TIMED BASH ";
 		} else if (a_number.flags.bash) {
