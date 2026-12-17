@@ -309,11 +309,11 @@ namespace FDNG
 		void EmitDamage(RE::Actor* a_victim, RE::Actor* a_attacker, float a_amount, DamageKind a_kind, const HitFlags& a_flags, float a_mitigated,
 			float a_ampMult = 0.0f, const char* a_location = nullptr,
 			MitigationLabel a_mitLabel = MitigationLabel::kResisted, RE::FormID a_sourceID = 0, const HitExtras& a_extras = {},
-			bool a_suppressPopup = false);
+			bool a_suppressPopup = false, bool a_isRanged = false);
 
 		// EmitDamage with sub-threshold tick pooling (concentration spells
 		// apply in sub-point per-frame deltas).
-		void EmitPooledDamage(RE::Actor* a_victim, RE::Actor* a_attacker, float a_amount, DamageKind a_kind, float a_mitigated = 0.0f, RE::FormID a_sourceID = 0, bool a_overTime = false);
+		void EmitPooledDamage(RE::Actor* a_victim, RE::Actor* a_attacker, float a_amount, DamageKind a_kind, float a_mitigated = 0.0f, RE::FormID a_sourceID = 0, bool a_overTime = false, bool a_isRanged = false);
 
 		// Correlation windows: a weapon hit's HandleHealthDamage lands the same
 		// frame; magic apply can precede its first damage tick by a bit longer.
